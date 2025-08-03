@@ -1,0 +1,12 @@
+# byte compiler and cache files
+__pycache__/
+*.py[cod]
+
+# local database
+db.sqlite3
+
+# environment variables
+.env
+
+# virtual environment
+venv/
