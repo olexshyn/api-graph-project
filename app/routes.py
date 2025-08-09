@@ -1,4 +1,7 @@
-from app import app
+from flask import current_app as app
+from app import db
+
+
 
 @app.route('/')
 @app.route('/user')
