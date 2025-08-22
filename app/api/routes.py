@@ -2,50 +2,104 @@ from app.api import bp
 from app.models  import Note, Link, NoteTag, Tag
 from app import db
 import sqlalchemy as sa
-from flask import request, url_for
+from flask import request, url_for, jsonify
 from app.api.errors import bad_request
+
+
+#REMEBER TO ADD VALID HYPERMEDIA TO EACH METHOD !!!
+#ensure all get enpoints include pagination and error handling <3
+
 #GET /notes – list all notes
-@bp.route('/api/notes', methods=['GET'])
+@bp.route('/notes', methods=['GET'])
 def get_notes():
     page=request.args.get('page',1, type=int)
     per_page=min(request.args.get('per_page',10, type=int),100)
     return Note.to_collection_dict(sa.select(Note), page, per_page, 'api.get_notes')
 
 #GET /notes/:id – get one note
-@bp.route('/api/notes/<int:id>', methods=['GET'])
+@bp.route('/notes/<int:id>', methods=['GET'])
 def get_note(id):
     return db.get_or_404(Note, id).to_dict()
 
-@bp.route('/api/links/<int:id>', methods=['GET'])
+@bp.route('/links/<int:id>', methods=['GET'])
 def get_link(id):
     return db.get_or_404(Link, id).to_dict()
 
 #GET /notes/:id/links – get all links from a note
-@bp.route('/api/notes/<int:id>/links', methods=['GET'])
+@bp.route('/notes/<int:id>/links', methods=['GET'])
 def get_links(id):
     note=db.get_or_404(Note, id)
     page=request.args.get('page',1, type=int)
     per_page=min(request.args.get('per_page',10,type=int),100)
 
-    #literally SQL statement here SELECT * FROM Link Where ..... ORDER BY id
-    links_query=sa.select(Link).where((Link.source_note_id==id)|(Link.target_note_id==id)).order_by(Link.link_id)
+    #SQL query to select links by note id order by link id
+    links=db.session.scalars(sa.select(Link).where((Link.source_note_id==id)|(Link.target_note_id==id)).order_by(Link.link_id)).all()
+    start =(page-1)*per_page
+    end=start+per_page
+    paginated_links=links[start:end]
+    return{
+        "items":[link.to_dict() for link in paginated_links],
+        "_meta":{"page":page, "per_page":per_page, "total_items":len(links)}
+    }
+#GET /notes/:id/links – get all links from a note
+@bp.route('/notes/<int:id>/tags', methods=['GET'])
+def get_tags(id):
+       # Verify note exists but don't include it in response
+    note=  db.get_or_404(Note, id)
+    
+    page = request.args.get('page', 1, type=int)
+    per_page = min(request.args.get('per_page', 10, type=int), 100)
+
+    notetags = db.session.scalars(note.tags_of_notes.select()).all()
+    data = [nt.tag.to_dict() for nt in notetags]
+    return {"items": data}
 
 
-    return Link.to_collection_dict(links_query,page,per_page,'api.get_links',id=id)
 
-@bp.route('/api/<int:id>/tags',methods=['GET'])
+@bp.route('/tags/<int:id>',methods=['GET'])
 def get_tag(id):
     return db.get_or_404(Tag, id).to_dict()
 
 
-@bp.route('/api/notetags/<int:id>', methods=['GET'])
+@bp.route('/notetags/<int:id>', methods=['GET'])
 def get_notetag(id):
     return db.get_or_404(  NoteTag, id).to_dict()
 
 
+
+#search get
+@bp.route('/notes/search', methods=['GET'])
+def search_notes():
+    search_term=request.args.get('q','').strip()
+    if not search_term:
+        return bad_request('the search term needs to be provided')
+    page=request.args.get('page',1 , type=int)
+    per_page= min (request.args.get('per_page', 10, type=int), 100)
+
+    query=db.session.query(Note).filter(db.or_(Note.title.ilike(f'%{search_term}%'),Note.body.ilike(f'%{search_term}%')
+        )).order_by(Note.note_id)
+    
+    notes=query.paginate(page=page, per_page=per_page, error_out=False)
+    response = {
+        'items': [note.to_dict() for note in notes.items],
+        '_meta': {
+            'page': page,
+            'per_page': per_page,
+            'total_pages': notes.pages,
+            'total_items': notes.total
+        },
+        '_links': {
+            'self': url_for('api.search_notes', q=search_term, page=page, per_page=per_page),
+            'next': url_for('api.search_notes', q=search_term, page=page+1, per_page=per_page) if notes.has_next else None,
+            'prev': url_for('api.search_notes', q=search_term, page=page-1, per_page=per_page) if notes.has_prev else None
+        }
+    }
+    return jsonify(response)
+
+
 #YEY ALL GETs ARE DONE
 
-@bp.route('/api/tags', methods=['POST'])
+@bp.route('/tags', methods=['POST'])
 def create_tag():
     data=request.get_json()
     if 'label' not in data :
@@ -59,7 +113,7 @@ def create_tag():
     return tag.to_dict(), 201, {'Location':url_for('api.get_tag', id=tag.tag_id)}
 
 #POST /notes – create a note
-@bp.route('/api/notes', methods=['POST'])
+@bp.route('/notes', methods=['POST'])
 def create_note():
     data=request.get_json()
     if 'title' not in data or 'body' not in data :
@@ -74,8 +128,8 @@ def create_note():
     return note.to_dict(), 201, {'Location':url_for('api.get_note', id=note.note_id)}
     
 #POST /notes – create a note
-#it works so dont freaking touch
-@bp.route('/api/notetags', methods=['POST'])
+
+@bp.route('/notetags', methods=['POST'])
 def create_notetag():
    
     data = request.get_json()
@@ -103,7 +157,7 @@ def create_notetag():
     db.session.add(notetag)
     db.session.commit()
     
-    # 7. Return success response
+    # actually i did not use a to_dict() method because of consistent error here.S
     return {
         'notetag_id': notetag.notetag_id,
         'note_id': notetag.note_id,
@@ -111,10 +165,10 @@ def create_notetag():
         'message': 'Tag successfully assigned to note'
     }, 201, {'Location': url_for('api.get_notetag', id=notetag.notetag_id)}
 
-#debugging is too stresfull....
+
 
 #POST /links – create a link between notes
-@bp.route('/api/links', methods=['POST'])
+@bp.route('/links', methods=['POST'])
 def create_link():
     data=request.get_json()
     if 'source_note_id' not in data or 'target_note_id' not in data :
@@ -135,7 +189,7 @@ def create_link():
 #YEY ALL POST REQUESTS ARE READY
 
 #PUT /notes/:id – update note
-@bp.route('/api/notes/<int:id>', methods=['PUT'])
+@bp.route('/notes/<int:id>', methods=['PUT'])
 def update_note(id):
     note=db.get_or_404(Note, id)
     data=request.get_json()
@@ -151,7 +205,7 @@ def update_note(id):
 
 
 #DELETE /notes/:id – delete note
-@bp.route('/api/notes/<int:id>', methods=['DELETE'])
+@bp.route('/notes/<int:id>', methods=['DELETE'])
 def delete_note(id):
     note= db.get_or_404(Note, id)
     #first we are deleting links, delete_links is info about this opration
@@ -159,12 +213,12 @@ def delete_note(id):
 
 #this checks if deletion was successfull,rowcount is how many rows where affected by 
     delete_nt=db.session.execute(sa.delete(NoteTag).where(NoteTag.note_id==note.note_id))
-    if delete_nt.rowcount==-1:
+    if delete_nt.rowcount<0:
         db.session.rollback() #rollback undoes all uncommited changes
         return bad_request('failed to delete related notetags')
-    if delete_links.rowcount==-1:
+    if delete_links.rowcount<0:
         db.session.rollback() #rollback undoes all uncommited changes
-        return bad_request('failed to delete related links')
+        return bad_request('faileyes d to delete related links')
 
 
 
@@ -176,5 +230,4 @@ def delete_note(id):
     return '', 204
 
 
-#what should we do with tags? should we add them when we create note? should we  add them manually each time?
 

@@ -5,7 +5,7 @@ import sqlalchemy.orm as so
 from app import db
 from flask import url_for
 
-#need to make json representation for note and link
+
 class PaginatedAPIMixin(object):
     @staticmethod 
     def to_collection_dict(query, page, per_page, endpoint, **kwargs):
@@ -29,8 +29,8 @@ class PaginatedAPIMixin(object):
         return data
 
 
-#tag_id int-primary key, label str
-class Tag(db.Model):
+#Tag model : tag_id(int, PK) , label(str indexed)
+class Tag(PaginatedAPIMixin,db.Model):
     tag_id: so.Mapped[int]=so.mapped_column(primary_key=True)
     label:so.Mapped[str]=so.mapped_column(sa.String(64), index=True)
     notes_of_tags: so.WriteOnlyMapped['NoteTag']=so.relationship(back_populates='tag', passive_deletes=True)
@@ -39,8 +39,9 @@ class Tag(db.Model):
     
     def to_dict(self):
         data={
+            'id':self.tag_id,
             'label':self.label,
-            'notes': [{'note': n.note}for n in db.session.scalars(self.notes_of_tags.select()).all()],
+            'notes': [{"note_id":n.note.note_id, "title":n.note.title}for n in db.session.scalars(self.notes_of_tags.select()).all()],
             'hypermedia':{
                 '_links':{
                     'self':url_for('api.get_tag', id=self.tag_id)
@@ -48,12 +49,11 @@ class Tag(db.Model):
             }
         }
         return data
-#dont forget to write later the check for the tags with the same label
     def from_dict(self, data):
         if 'label'in data:
             self.label=data['label']
 
-#we should tell the compiler explicitelly which foreign keys are used because note-link have two different relationships
+#explicit foreign keys for multiple relationship to NoteTag
 class Note(PaginatedAPIMixin, db.Model):
     note_id: so.Mapped[int]=so.mapped_column(primary_key=True)
     title: so.Mapped[str]=so.mapped_column(sa.String(64), index=True)
@@ -63,9 +63,22 @@ class Note(PaginatedAPIMixin, db.Model):
     tags_of_notes: so.WriteOnlyMapped['NoteTag']=so.relationship(back_populates='note', passive_deletes=True,  cascade='save-update, merge')
     link_to_target: so.WriteOnlyMapped['Link']=so.relationship(back_populates='source_note', foreign_keys='Link.source_note_id', passive_deletes=True)#point out the foreign key
     link_to_source: so.WriteOnlyMapped['Link']=so.relationship(back_populates='target_note', foreign_keys='Link.target_note_id', passive_deletes=True)#point out the foreign key
-
+    search_vector=so.mapped_column(sa.Text, server_default='', nullable=False, index=True)
     def __repr__(self):
         return '<Title:{}, Body: {}, created at {}>'.format(self.title, self.body, self.created_at)
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.update_search_vector()
+
+    def update_search_vector(self):
+        self.search_vector=f"{self.title} {self.body}"
+
+   
+    @classmethod
+    def search(cls, search_term):
+        return db.session.scalars(sa.select(cls).where(sa.func.to_tsvector('english', cls.search_vector).match(sa.func.plainto_tsquery('english', search_term), postgresql_regconfig='english')).order_by(sa.func.ts_rank_cd(sa.func.to_tsvector('english', cls.search_vector), sa.func.to_tsquery('english',search_term)).desc()))
+
 
 
     def to_dict(self):
@@ -81,7 +94,8 @@ class Note(PaginatedAPIMixin, db.Model):
             'hypermedia':{
                 '_links':{
                     'self': url_for('api.get_note', id=self.note_id),
-                    'links': url_for('api.get_links', id=self.note_id)
+                    'links': url_for('api.get_links', id=self.note_id),
+                    'tags':url_for('api.get_tags', id=self.note_id)
                 }
             }
         }
@@ -102,6 +116,11 @@ class Note(PaginatedAPIMixin, db.Model):
         else:
             self.updated_at=datetime.now(timezone.utc)
 
+#this updates seach vector (calles it on from_dict )
+@sa.event.listens_for(Note, 'before_update')
+def update_search_vector_map(mapper, connection, target):
+    target.update_search_vector()
+
 
 
 class Link(PaginatedAPIMixin,db.Model):
@@ -121,8 +140,6 @@ class Link(PaginatedAPIMixin,db.Model):
             'id':self.link_id,
             'source_note': self.source_note_id,
             'target_note': self.target_note_id,
-            #kinda confused here with links because my get_links must print all links of the node, so what should i put in self url?
-            #should i make a jso of links at all? or should i just put the json in __repr__ and it would be enough
             'hypermedia':{
                 '_links':{
                     'self':url_for('api.get_link', id=self.link_id),
@@ -157,8 +174,10 @@ class NoteTag(db.Model):
     
     def to_dict(self):
         data={
-            'tag':self.note_id ,
-            'note':self.tag_id ,
+            'notetag_id':self.notetag_id,
+            'note_id': self.note_id,
+            'tag_id':self.tag_id ,
+
             'hypermedia':{
                 '_links':{
                     'self':url_for('api.get_notetag', id=self.notetag_id),
@@ -173,7 +192,4 @@ class NoteTag(db.Model):
         for field in ['note_id', 'tag_id'] :
             setattr(self,field, data[field])
             
-#how do i describe update_at? i dont want it initialized at the start. are all of entries mandatory if i dont wrie optionsl
-#is everything alright with where i say that somethijng is uniqie . do string shave appropriate size
-
 
