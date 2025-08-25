@@ -1,10 +1,12 @@
-#Personal Knowledge Graph API
+## Personal Knowledge Graph API
 
 Hello, this is my second project, a Flask app I made for my portfolio. It basically manages Notes with the use of Links and Tags. 
 You can tag each note(basically orginazing them into one category). Links describe a connection between Notes(like a parent-child connection).
 I used Flask, some PostgreSQL, and Docker for this project to make it work. I am kinda proud of it, because I killed a lot of time creating it, but I also know that this 
 project has room for development.
-##What this project is about?
+
+## What this project is about?
+
 This app is just a simple web thingy where you can create, read, update, search for and delete nodes. I have a bunch of endpoints
 that are created for Links/Tags, but I will describe them later in this Readme(at this point, I already regret that I did not start doing the Readme 
 from the beginning of the project). I built it with Flask, Flask-SQLAlchemy to talk to the database, Flask-Migrate to handle database changes 
@@ -20,49 +22,59 @@ this repo.
 
   Docker images
   I made this project available as pre-built Docker images on Docker Hub
+  
   -App:[olexshyn/api-graph-project-app:latest] https://hub.docker.com/repository/docker/olexshyn/api-graph-project-app/general
   -Database[postgres:13] https://hub.docker.com/repository/docker/olexshyn/postgres/general 
-  How to run
-  '''bash
+  
+  ## How to run
+  ```
   docker-compose up
-
-##What do you need 
+   ```
+## What do you need 
 Docker and Docker Compose and a little bit of know-how with Python and databases(I do not know how I am still alive after PostgreSQL experiene :) )
 
 
-##If you want to use the code instead of the image:)
+## If you want to use the code instead of the image:)
+```
   git clone https://github.com/olexshyn/api-graph-project.git
+  
   cd api-graph-project
-then use
+```
+then use:
+```
   docker-compose up --build
+```
 It must work on the first run, but if it does not work:
+```
   docker-compose exec app flask db init
+  
   docker-compose exec app flask db migrate
+  
   docker-compose exec app flask db upgrade
-
-##API routes:
-
-1.GET /notes  lists all notes with pagination                                     (get_notes())
-2. GET /notes/<id> gets one note by ID                                            get_note(note_id)
-3. GET /links/<id> gets one link by id                                            get_link()
-4.GET /notes/<id>/links lists links for a note with pagination                    get_links(note_id),
-5. GET /notes/<id>/tags lists tags for a note with pagination                     get_tags(note_id)
-6.GET /tags/<id>  get one tag by ID                                               get_tag(tag_Id)
-7.GET /notetag/<id>  gets one NoteTag by ID                                       get_notetag(notetag_id)
-8.GET /notes/search searches notes by title or body with pagination and links     search_note()
----------------------------------------------------------------------------------------------------------- 
-9.POST /tags creates a new tag that needs a unique label                          create_tag()
-10. POST /notes creates a new note that needs title and body                      create_note()
-11.POST /notetags links existing note and exitsing tag(needs note_id tag_id)      create_notetag()
-12.POST /links creates a link between notes (source_id target_id)                 create_link()
-----------------------------------------------------------------------------------------------------------
-13.PUT /notes/<id>  updates a note by id                                          update_note(id)
----------------------------------------------------------------------------------------------------------
-14. DELETE /notes/<id>                                                            delete_note(id)
+```
+## API routes:
+   - GET /notes  lists all notes with pagination                                     (get_notes())
+   - GET /notes/<id> gets one note by ID                                            get_note(note_id)
+   - GET /links/<id> gets one link by id                                            get_link()
+   - GET /notes/<id>/links lists links for a note with pagination                    get_links(note_id),
+   - GET /notes/<id>/tags lists tags for a note with pagination                     get_tags(note_id)
+   - GET /tags/<id>  get one tag by ID                                               get_tag(tag_Id)
+   - GET /notetag/<id>  gets one NoteTag by ID                                       get_notetag(notetag_id)
+   - GET /notes/search searches notes by title or body with pagination and links     search_note()
+   ---------------------------------------------------------------------------------------------------------- 
+   - POST /tags creates a new tag that needs a unique label                          create_tag()
+   - POST /notes creates a new note that needs title and body                      create_note()
+   - POST /notetags links existing note and exitsing tag(needs note_id tag_id)      create_notetag()
+   - POST /links creates a link between notes (source_id target_id)                 create_link()
+   ----------------------------------------------------------------------------------------------------------
+   - PUT /notes/<id>  updates a note by id                                          update_note(id)
+   ---------------------------------------------------------------------------------------------------------
+   -  DELETE /notes/<id>                                                            delete_note(id)
 ##EXAMPLE OF USE
 
 
-##What is inside
+## What is inside
+```
 api-graph-project/
 ├── app/              
 │   ├── __init__.py   # sets up the Flask app and connects everything
@@ -86,8 +98,8 @@ api-graph-project/
 ├── docker-compose.yml #manages the app and database containers
 └── README.md        # this file—you’re reading it
 ├── test_api.py      #TESTS GENERATED WITH HELP OF AI
-
-##Changing Stuff 
+```
+## Changing Stuff 
   you can change config.py if you want different settings. In docker-compose.yml, there is now an environment:
       - POSTGRES_USER=postgres
       - POSTGRES_DB=db
@@ -96,13 +108,13 @@ api-graph-project/
   To add a password, remove trudt and ad  POSTGRES_PASSWORD=yourpassword, then update URLs in config.py and Dockerfile. Be careful- check all files.
 
 
-##Making it better:
+## Making it better:
 Run:
 docker-compose exec app flask shell
 to play with the database.
 If you want, you can optimize the NoteTags model(so everything works without it), add more routes or exterminate image vulnurabilities.
 I know this project has A LOT of room for improvement. I am sure you will find something to fix.
 
-License:
+## License:
 MIT. I just figured I did not add the license file for my previous project.oops.
 
