@@ -1,5 +1,4 @@
-#Name
-Personal Knowledge Graph API
+#Personal Knowledge Graph API
 
 Hello, this is my second project, a Flask app I made for my portfolio. It basically manages Notes with the use of Links and Tags. 
 You can tag each note(basically orginazing them into one category). Links describe a connection between Notes(like a parent-child connection).
@@ -42,6 +41,7 @@ It must work on the first run, but if it does not work:
   docker-compose exec app flask db upgrade
 
 ##API routes:
+
 1.GET /notes  lists all notes with pagination                                     (get_notes())
 2. GET /notes/<id> gets one note by ID                                            get_note(note_id)
 3. GET /links/<id> gets one link by id                                            get_link()
