@@ -7,6 +7,20 @@ db.sqlite3
 
 # environment variables
 .env
-
+.env.*
 # virtual environment
 venv/
+env/
+.venv/
+
+
+instance/*.db
+
+
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+migrations/
+*.log

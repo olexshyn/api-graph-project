@@ -99,6 +99,21 @@ api-graph-project/
 └── README.md        # this file—you’re reading it
 ├── test_api.py      #TESTS GENERATED WITH HELP OF AI
 ```
+
+
+
+#need to check if the structure is right and of course add examples
+
+
+
+
+## Why have I switched from Postgre to sqlite?
+It was really challanging to create docker image of my project
+and i did not want a user to install Postgre manually, that is why I have decided to use easier alternative (this was also used in Flask Epic Tutorial from Miguel that I have used)
+That is also why all search routes /search tests in test_api are removed - they were written for the postgre version of this project. 
+
+
+
 ## Changing Stuff 
   you can change config.py if you want different settings. In docker-compose.yml, there is now an environment:
       - POSTGRES_USER=postgres

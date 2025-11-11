@@ -1,3 +1,3 @@
-FLASK_APP=api-graph
+FLASK_APP=api_graph
 
 FLASK_ENV=development
