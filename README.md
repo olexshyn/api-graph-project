@@ -1,43 +1,57 @@
 ## Personal Knowledge Graph API
 
-
-
-# Python version 3.11
 Hello, this is my second project, a Flask app I made for my portfolio. It basically manages Notes with the use of Links and Tags. 
 You can tag each note(basically orginazing them into one category). Links describe a connection between Notes(like a parent-child connection).
-I used Flask, some PostgreSQL, and Docker for this project to make it work. I am kinda proud of it, because I killed a lot of time creating it, but I also know that this 
-project has room for development.
+
+This project has a lot of room for development.
 
 ## What this project is about?
 
-This app is just a simple web thingy where you can create, read, update, search for and delete nodes. I have a bunch of endpoints
+This app is just a simple web thingy where you can create, read, updateand delete nodes. I have a bunch of endpoints
 that are created for Links/Tags, but I will describe them later in this Readme(at this point, I already regret that I did not start doing the Readme 
 from the beginning of the project). I built it with Flask, Flask-SQLAlchemy to talk to the database, Flask-Migrate to handle database changes 
-and PostgreSQL as the database. Everything runs in Docker, which makes it easier to set up.
+and SQLite as the database.
 
 ## Features
-1. This database actually includes Notes, Tags, Links and NoteTags models. NoteTags I have used for realtionships between Tag and a Note.
+ This database actually includes Notes, Tags, Links and NoteTags models. NoteTags I have used for relationships between Tag and a Note.
    I am aware that it is making my database more complicated. However, I wanted to use it purely to learn how to manage more complex databases.
 
 
+   
+## What do you need 
+Python 3.11 and install everything from requirements.txt! pretty simple .
+
+
+## 🚀 Quickstart
+
+ There are helper scripts written with help of Open AI: run_demo.bat for Windows(just double click in the file manager) and run_demo.sh for Linux/macOS. If you use Linux/macOS  you need to do that:
 
 ```
-  git clone https://github.com/olexshyn/api-graph-project.git
-  
-  cd api-graph-project
+ chmod +x run_demo.sh    
+ ./run_demo.sh
 ```
-then use:
+
+ this will run the script for you
+
+
+
+
+API runs on http://127.0.0.1:5000/api
+http://127.0.0.1:5000/api/notes will automatically give you JSON of all notes that exist
+
+Here is how to run automated tests:
+
 ```
-  docker-compose up --build
+python -m unittest test_api.py -v
 ```
-It must work on the first run, but if it does not work:
-```
-  docker-compose exec app flask db init
-  
-  docker-compose exec app flask db migrate
-  
-  docker-compose exec app flask db upgrade
-```
+there are 12 test in total, you can look into them in test_api.py
+
+
+
+
+
+
+
 ## API routes:
    - GET /notes  lists all notes with pagination                                     (get_notes())
    - GET /notes/<id> gets one note by ID                                            get_note(note_id)
@@ -46,19 +60,21 @@ It must work on the first run, but if it does not work:
    - GET /notes/<id>/tags lists tags for a note with pagination                     get_tags(note_id)
    - GET /tags/<id>  get one tag by ID                                               get_tag(tag_Id)
    - GET /notetag/<id>  gets one NoteTag by ID                                       get_notetag(notetag_id)
-   - GET /notes/search searches notes by title or body with pagination and links     search_note()
+   
    ---------------------------------------------------------------------------------------------------------- 
    - POST /tags creates a new tag that needs a unique label                          create_tag()
-   - POST /notes creates a new note that needs title and body                      create_note()
-   - POST /notetags links existing note and exitsing tag(needs note_id tag_id)      create_notetag()
+   - POST /notes creates a new note that needs a title and body                      create_note()
+   - POST /notetags links existing note and existing tag(needs note_id, tag_id)      create_notetag()
    - POST /links creates a link between notes (source_id target_id)                 create_link()
    ----------------------------------------------------------------------------------------------------------
    - PUT /notes/<id>  updates a note by id                                          update_note(id)
    ---------------------------------------------------------------------------------------------------------
    -  DELETE /notes/<id>                                                            delete_note(id)
-##EXAMPLE OF USE
 
 
+
+## EXAMPLE OF USE 
+Examples of use are in the separate pdf file of this project which is named endpoint_examples.pdf. Examples are using the HTTP library.
 ## What is inside
 ```
 api-graph-project/
@@ -71,35 +87,42 @@ api-graph-project/
 │   ├── models.py    # my database tables: Note, Tag, and NoteTag
 │   ├── routes.py    # Has my "Hello World" page and /user route(currently disabled)
 |   |—— run.py            #to start the file without import messes
-├── .dockeringore     #the files that Docker ignores when building
 ├── .env              environmental variables
-├── .flaskenv        #flask environmental variables
 ├── .gitignore        #keeps unwanted files out of git
 ├── api-graph.py     # the main file that starts the app
 ├── config.py        # where I keep settings like database info
 ├── db_diagram.pdf   # the db diagram of my models with the relationships between them. 
-├── docker-compose.yml   #  describes how to compose images of app and database separately
 ├── requirements.txt # lists all the Python packages I need
-├── Dockerfile       # tels Docker how to build my app(and a little bit more vulnurabilities of image comments)
-├── docker-compose.yml #manages the app and database containers
-└── README.md        # this file—you’re reading it
 ├── test_api.py      #TESTS GENERATED WITH HELP OF AI
+├── run_demo.bat     #double click in file manager if you work on windows  (AI wrritten)
+├── run_demo.sh      #if you work on Linux/macOS look up the quickstart section at the top of my README  (AI wrritten)
 ```
-## Changing Stuff 
-  you can change config.py if you want different settings. In docker-compose.yml, there is now an environment:
-      - POSTGRES_USER=postgres
-      - POSTGRES_DB=db
-      - POSTGRES_HOST_AUTH_METHOD=trust,
-  something like that. That means that whoever want can access the database without a password.
-  To add a password, remove trudt and ad  POSTGRES_PASSWORD=yourpassword, then update URLs in config.py and Dockerfile. Be careful- check all files.
 
+
+
+
+
+
+##  Why have I switched from Postgre to sqlite?
+It was really challenging to create docker image of my project
+and i did not want a user to install Postgre manually, that is why I have decided to use an easier alternative (this was also used in Flask Epic Tutorial from Miguel that I have used)
+That is also why all search routes /search tests in test_api are removed - they were written for the postgre version of this project. 
+
+
+
+## Changing Stuff 
+ This project is designed to be easily modified , so you can switch from SQLite to PostgreSQL by simply editing ".env" and "config.py". Then just re-run 
+ ```
+ python create_db.py
+ ```
+ You can add new enteties in models.py, routes at "app/api/routes.py".if you want to update seeding data it is located in create_db.py(seed_example()). To adjust environment variables(like SECRET_KEY SQLACHEMY_DATABASE_URL or FLASK_ENV) use ".env" or "config.py"
 
 ## Making it better:
-Run:
-docker-compose exec app flask shell
-to play with the database.
-If you want, you can optimize the NoteTags model(so everything works without it), add more routes or exterminate image vulnurabilities.
-I know this project has A LOT of room for improvement. I am sure you will find something to fix.
+Ideas for improvement:
+1.Would be cool for it to have simple Frontend.
+2. Reintroduce advanced search using PostgreSQL
+3. Docker Support .I have personally struggled a lot with it to the point of dropping this idea. Very sad :(.
+
 
 ## License:
 MIT. I just figured I did not add the license file for my previous project.oops.
