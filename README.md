@@ -22,7 +22,7 @@ and SQLite as the database.
 Python 3.11 and install everything from requirements.txt! pretty simple .
 
 
-## 🚀 Quickstart
+## Quickstart
 
  There are helper scripts written with help of Open AI: run_demo.bat for Windows(just double click in the file manager) and run_demo.sh for Linux/macOS. If you use Linux/macOS  you need to do that:
 
